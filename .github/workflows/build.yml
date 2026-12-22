@@ -5,7 +5,7 @@ name: build
 # on a Mac (make dist) and uploaded to the same release: gh release upload v1.0.0 dist/lyric-rain-macos.tar.gz
 on:
   push:
-    branches: [main, windows-support]
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
