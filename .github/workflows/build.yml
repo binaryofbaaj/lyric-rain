@@ -35,7 +35,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Try the Windows-only code
         shell: pwsh
-        run: .\dist\$env:APP\bin\$env:APP.exe --help
+        run: |
+          & ".\dist\$env:APP\bin\$env:APP.exe" --help
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: windows
