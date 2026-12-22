@@ -10,7 +10,7 @@ lyric-rain follows whatever is playing in Spotify or Apple Music and finds its t
 
 ## Install
 
-**macOS 13 or later**, Apple Silicon or Intel:
+**macOS 13 or later**, Apple Silicon or Intel, in Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/binaryofbaaj/lyric-rain/main/install.sh | sh
@@ -24,9 +24,17 @@ lyric-rain
 
 The first time, macOS asks whether your terminal may control Spotify or Music. Allow it; that's how lyric-rain reads the song name and position. You can change this later in **System Settings → Privacy & Security → Automation**.
 
-**From source:** `git clone https://github.com/binaryofbaaj/lyric-rain && cd lyric-rain && make install`
+**Windows 10 or 11**, in PowerShell or Windows Terminal:
 
-**Uninstall:** `rm ~/.local/bin/lyric-rain && rm -rf ~/Library/Caches/lyric-rain`
+```powershell
+irm https://raw.githubusercontent.com/binaryofbaaj/lyric-rain/main/install.ps1 | iex
+```
+
+On Windows it follows whatever is in the volume flyout's media controls: Spotify, the Media Player app, a browser tab, and so on.
+
+**From source:** `git clone https://github.com/binaryofbaaj/lyric-rain && cd lyric-rain && make install` (on Windows, with [Swift](https://www.swift.org/install/windows/) installed: `.\build.ps1`)
+
+**Uninstall:** `rm ~/.local/bin/lyric-rain && rm -rf ~/Library/Caches/lyric-rain` (on Windows: `Remove-Item -Recurse $env:LOCALAPPDATA\Programs\lyric-rain`)
 
 ## Use
 
@@ -62,4 +70,5 @@ The demo song, *Paper Lanterns*, is original and was written for this project.
 make            # .build/lyric-rain
 make install    # ~/.local/bin/lyric-rain
 make dist       # universal release package: dist/lyric-rain-macos.tar.gz
+.\build.ps1 -Package   # Windows release package: dist\lyric-rain-windows-x64.zip
 ```

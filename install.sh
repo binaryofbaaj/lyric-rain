@@ -10,7 +10,7 @@ PREFIX="${PREFIX:-$HOME/.local}"
 say() { printf '\033[38;5;218mlyric-rain\033[0m %s\n' "$1"; }
 fail() { printf '\033[1;31mlyric-rain\033[0m %s\n' "$1" >&2; exit 1; }
 
-[ "$(uname -s)" = "Darwin" ] || fail "lyric-rain is built for macOS."
+[ "$(uname -s)" = "Darwin" ] || fail "This installer is for macOS. On Windows, see install.ps1 in the README."
 major=$(sw_vers -productVersion | cut -d. -f1)
 [ "$major" -ge 13 ] || fail "lyric-rain needs macOS 13 Ventura or later (this Mac runs $(sw_vers -productVersion))."
 

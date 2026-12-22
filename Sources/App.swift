@@ -5,29 +5,21 @@ import Foundation
 private var quitFlag: sig_atomic_t = 0
 
 private final class Terminal {
-    private var saved = termios()
     private var active = false
     func open() {
-        guard tcgetattr(STDIN_FILENO, &saved) == 0 else { return }
-        var mode = saved
-        mode.c_lflag &= ~tcflag_t(ICANON | ECHO)
-        tcsetattr(STDIN_FILENO, TCSANOW, &mode)
+        guard Console.rawMode(true) else { return }
         active = true
         write("\u{1b}[?1049h\u{1b}[?25l\u{1b}[?7l\u{1b}[2J")
     }
     func close() {
         guard active else { return }
         write("\u{1b}[0m\u{1b}[?7h\u{1b}[?25h\u{1b}[?1049l")
-        tcsetattr(STDIN_FILENO, TCSANOW, &saved)
+        Console.rawMode(false)
         active = false
     }
     func keys() -> [UInt8] {
-        var item = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
-        guard poll(&item, 1, 0) > 0 else { return [] }
-        var bytes = [UInt8](repeating: 0, count: 32)
-        let n = read(STDIN_FILENO, &bytes, bytes.count)
-        guard n > 0 else { return [113] }
-        let chunk = Array(bytes.prefix(n))
+        guard let chunk = Console.readKeys(max: 32) else { return [113] }
+        guard !chunk.isEmpty else { return [] }
         if chunk == [27] { return [113] }
         return chunk.contains(27) ? [] : chunk
     }
@@ -36,8 +28,7 @@ private final class Terminal {
 private func write(_ s: String) { FileHandle.standardOutput.write(Data(s.utf8)) }
 
 private func terminalSize() -> (Int, Int) {
-    var size = winsize()
-    _ = ioctl(STDOUT_FILENO, TIOCGWINSZ, &size)
+    let size = Console.windowSize()
     return (size.ws_col > 0 ? min(240, Int(size.ws_col)) : 100, size.ws_row > 0 ? min(80, Int(size.ws_row)) : 30)
 }
 
@@ -103,6 +94,7 @@ private func frame(_ w: Int, _ h: Int, view: RainView, theme: Theme, track: Trac
     """
 
     static func main() {
+        Console.setup()
         var args = Array(CommandLine.arguments.dropFirst())
         if args.contains("--help") || args.contains("-h") { print(usage); return }
         var themeIndex = 0
@@ -113,7 +105,7 @@ private func frame(_ w: Int, _ h: Int, view: RainView, theme: Theme, track: Trac
             themeIndex = t; args.removeSubrange(i...i + 1)
         }
         let color = ProcessInfo.processInfo.environment["NO_COLOR"] == nil
-        let tty = isatty(STDOUT_FILENO) == 1
+        let tty = Console.stdoutIsTTY
 
         if args.count == 2, args[0] == "--frame", let at = Double(args[1]) {
             let env = ProcessInfo.processInfo.environment
@@ -141,7 +133,7 @@ private func frame(_ w: Int, _ h: Int, view: RainView, theme: Theme, track: Trac
         }
         let demo = args == ["--demo"]
         guard demo || args.isEmpty else { fail(usage) }
-        guard tty && isatty(STDIN_FILENO) == 1 else { fail("Run lyric-rain in a terminal, or use --frame 30 for a still.") }
+        guard tty && Console.stdinIsTTY else { fail("Run lyric-rain in a terminal, or use --frame 30 for a still.") }
 
         let state = State()
         if !demo {
@@ -153,14 +145,12 @@ private func frame(_ w: Int, _ h: Int, view: RainView, theme: Theme, track: Trac
                         state.setLyrics(track.key, .looking)
                         Thread { state.setLyrics(track.key, LyricsSource.find(track).map(Found.lyrics) ?? .missing) }.start()
                     }
-                    sleep(1)
+                    Console.sleep(1_000_000)
                 }
             }.start()
         }
 
-        signal(SIGINT) { _ in quitFlag = 1 }
-        signal(SIGTERM) { _ in quitFlag = 1 }
-        signal(SIGHUP) { _ in quitFlag = 1 }
+        Console.onQuit { _ in quitFlag = 1 }
         let terminal = Terminal()
         terminal.open()
         defer { terminal.close() }
@@ -192,7 +182,7 @@ private func frame(_ w: Int, _ h: Int, view: RainView, theme: Theme, track: Trac
             size = s
             write(clear + "\u{1b}[H" + frame(s.0, s.1, view: view, theme: Theme.all[themeIndex], track: track, lyrics: lyrics,
                                              position: position, playing: playing, wall: now - start, offset: offset, color: color, hints: true))
-            usleep(50_000)
+            Console.sleep(50_000)
         }
     }
 

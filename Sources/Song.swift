@@ -1,5 +1,10 @@
+#if canImport(AppKit)
 import AppKit
+#endif
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 struct Track: Equatable {
     var title: String, artist: String, album: String, duration: Double
@@ -8,6 +13,7 @@ struct Track: Equatable {
 
 struct Playback { var track: Track, position: Double, playing: Bool, at: Double }
 
+#if os(macOS)
 // Asks Spotify or Apple Music (only if one is running) what's playing. macOS asks once for permission.
 enum NowPlaying {
     private static let apps = [("com.spotify.client", "Spotify", 1000.0), ("com.apple.Music", "Music", 1.0)]
@@ -50,6 +56,16 @@ enum NowPlaying {
         return text.isEmpty ? nil : text
     }
 }
+#else
+// Asks Windows what's playing (see WindowsMedia.swift).
+enum NowPlaying {
+    static func poll() -> Playback? {
+        guard let n = WindowsMedia.now() else { return nil }
+        return Playback(track: Track(title: n.title, artist: n.artist, album: n.album, duration: n.duration),
+                        position: n.position, playing: n.playing, at: n.at)
+    }
+}
+#endif
 
 struct Line { var time: Double, text: String }
 
